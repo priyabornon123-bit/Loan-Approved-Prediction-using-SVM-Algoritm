@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Approval Predictor</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --text:#1c2333; --muted:#667; --border:#d8deea; --accent:#3b5bdb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151d; --card:#1b2030; --text:#e8ecf5; --muted:#9aa3b8; --border:#2e354a; --accent:#748ffc; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:24px 16px; }
+  .card { max-width:640px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:28px; }
+  h1 { margin:0 0 4px; font-size:1.5rem; }
+  p.sub { margin:0 0 22px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:560px){ .grid{ grid-template-columns:1fr; } }
+  label { display:block; font-size:.85rem; font-weight:600; margin-bottom:6px; }
+  input, select { width:100%; padding:10px 12px; font-size:1rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); }
+  input:focus, select:focus { outline:2px solid var(--accent); border-color:transparent; }
+  button { margin-top:22px; width:100%; padding:13px; font-size:1rem; font-weight:600; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #result { margin-top:20px; padding:16px; border-radius:10px; font-weight:600; text-align:center; display:none; }
+  #result.ok { background:#d3f9d8; color:#1b5e20; }
+  #result.no { background:#ffe3e3; color:#b71c1c; }
+  #result.err { background:#fff3bf; color:#7a5b00; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Loan Approval Predictor</h1>
+  <p class="sub">Enter the applicant details to check likely loan approval.</p>
+
+  <form id="f">
+    <div class="grid">
+      <div><label>Gender</label>
+        <select name="Gender"><option>Male</option><option>Female</option></select></div>
+      <div><label>Married</label>
+        <select name="Married"><option>Yes</option><option>No</option></select></div>
+      <div><label>Dependents</label>
+        <select name="Dependents"><option>0</option><option>1</option><option>2</option><option>3+</option></select></div>
+      <div><label>Education</label>
+        <select name="Education"><option>Graduate</option><option>Not Graduate</option></select></div>
+      <div><label>Self Employed</label>
+        <select name="Self_Employed"><option>No</option><option>Yes</option></select></div>
+      <div><label>Property Area</label>
+        <select name="Property_Area"><option>Urban</option><option>Semiurban</option><option>Rural</option></select></div>
+      <div><label>Applicant Income</label>
+        <input type="number" name="ApplicantIncome" min="0" step="any" required placeholder="e.g. 5000"></div>
+      <div><label>Coapplicant Income</label>
+        <input type="number" name="CoapplicantIncome" min="0" step="any" required value="0"></div>
+      <div><label>Loan Amount</label>
+        <input type="number" name="LoanAmount" min="0" step="any" required placeholder="e.g. 128"></div>
+      <div><label>Loan Amount Term (months)</label>
+        <input type="number" name="Loan_Amount_Term" min="1" step="any" required value="360"></div>
+      <div><label>Credit History</label>
+        <select name="Credit_History"><option value="1">Good (1)</option><option value="0">No / Bad (0)</option></select></div>
+    </div>
+    <button type="submit" id="btn">Predict</button>
+  </form>
+  <div id="result"></div>
+</div>
+
+<script>
+const form = document.getElementById('f');
+const out = document.getElementById('result');
+const btn = document.getElementById('btn');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  btn.disabled = true; btn.textContent = 'Predicting…';
+  const data = Object.fromEntries(new FormData(form).entries());
+  try {
+    const res = await fetch('/api/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Request failed');
+    out.className = json.approved ? 'ok' : 'no';
+    out.textContent = json.approved ? '✅ Loan likely to be APPROVED' : '❌ Loan likely to be REJECTED';
+  } catch (err) {
+    out.className = 'err';
+    out.textContent = 'Error: ' + err.message;
+  }
+  out.style.display = 'block';
+  btn.disabled = false; btn.textContent = 'Predict';
+});
+</script>
+</body>
+</html>
